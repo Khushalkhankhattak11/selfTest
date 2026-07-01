@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "360518918464",
+    "project_id": "mock-test-c8667",
+    "storage_bucket": "mock-test-c8667.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:360518918464:android:6fc6a5100cbf22f2159aa5",
+        "android_client_info": {
+          "package_name": "com.example.selfstudy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9X1kDPkYJ38Z04u4HpSWCm7GgNQhxETY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

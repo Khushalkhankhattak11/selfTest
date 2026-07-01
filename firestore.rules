@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function writesOwnUserDoc(userId) {
+      return isOwner(userId)
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    function adminDoc(uid) {
+      return get(/databases/$(database)/documents/admins/$(uid));
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && adminDoc(request.auth.uid).data.active == true
+        && adminDoc(request.auth.uid).data.role in ['admin', 'superAdmin'];
+    }
+
+    function isSuperAdmin() {
+      return isAdmin() && adminDoc(request.auth.uid).data.role == 'superAdmin';
+    }
+
+    match /admins/{adminId} {
+      allow read: if signedIn() && (request.auth.uid == adminId || isAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    match /exams/{examId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+
+      match /mcqs/{mcqId} {
+        allow read: if signedIn();
+        allow write: if isAdmin();
+      }
+
+      match /questions/{questionId} {
+        allow read: if signedIn();
+        allow write: if isAdmin();
+      }
+    }
+
+    match /questions/{questionId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if writesOwnUserDoc(userId) || isAdmin();
+      allow update: if writesOwnUserDoc(userId) || isAdmin();
+      allow delete: if isAdmin();
+
+      match /payments/{paymentId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId)
+          && request.resource.data.uid == userId
+          && request.resource.data.status == 'pending';
+        allow update: if isAdmin()
+          || (
+            isOwner(userId)
+            && (resource.data.status == 'approved' || resource.data.paymentStatus == true)
+            && request.resource.data.status == 'used'
+            && request.resource.data.paymentStatus == false
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'paymentStatus', 'usedAt'])
+          );
+        allow delete: if isAdmin();
+      }
+
+      match /testResults/{resultId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId);
+        allow update, delete: if isAdmin();
+      }
+    }
+  }
+}
